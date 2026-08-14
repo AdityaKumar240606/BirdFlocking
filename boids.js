@@ -86,7 +86,7 @@ function limitSpeed(boid){
 
 const DRAW_TRAIL = false;
 
-function drawBoids(ctx,boids){
+function drawBoids(ctx,boid){
     const angle = Math.atan2(boid.dy, boid.dx);
     ctx.translate(boid.x,boid.y);
     ctx.rotate(angle);
@@ -139,4 +139,32 @@ function keepWithinBounds(boid){
 
 
 
+function animationLoop(){
+    for(let boid of boids){
+        flyTowardsCenter(boid);
+        avoidOthers(boid);
+        matchVelocity(boid);
+        limitSpeed(boid);
+        keepWithinBounds(boid);
+
+        boid.x += boid.dx;
+        boid.y += boid.dy;
+        boid.history.push([boid.x,boid.y]);
+        boid.history = boid.history.slice(-50);
+
+    }
+    const ctx = document.getElementById("boids").getContext("2d");
+    ctx.clearRect(0,0,width,height);
+    for(let boid of boids){
+        drawBoids(ctx,boid);
+    }
+    window.requestAnimationFrame(animationLoop);
+}
+
+window.onload = () => {
+    window.addEventListener("resize",sizeCanvas,false);
+    sizeCanvas();
+    initBoids();
+    window.requestAnimationFrame(animationLoop);
+}
 
