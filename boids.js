@@ -12,8 +12,8 @@ function initBoids(){
         boids[boids.length] = {
             x:Math.random()*width,
             y:Math.random()*height,
-            dx:Math.random()*10 - 5,
-            dy:Math.random()*10 - 5,
+            dx:Math.random()*2 - 1,
+            dy:Math.random()*2 - 1,
             history: [],
         }
     }
@@ -76,11 +76,20 @@ function matchVelocity(boid){
 }
 
 function limitSpeed(boid){
-    const speedLimit = 15;
+    const speedLimit = 2;
     const speed = Math.sqrt(boid.dx * boid.dx + boid.dy * boid.dy);
     if(speed > speedLimit){
         boid.dx = (boid.dx / speed) * speedLimit;
         boid.dy = (boid.dy / speed) * speedLimit;
+    }
+}
+
+function limitSpeedPredator(predator){
+    const speedLimit = 2;
+    const speed = Math.sqrt(predator.dx * predator.dx + predator.dy * predator.dy);
+    if(speed > speedLimit){
+        predator.dx = (predator.dx / speed) * speedLimit;
+        predator.dy = (predator.dy / speed) * speedLimit;
     }
 }
 
@@ -94,8 +103,8 @@ function drawBoids(ctx,boid){
     ctx.fillStyle = "black";
     ctx.beginPath();
     ctx.moveTo(boid.x , boid.y);
-    ctx.lineTo(boid.x - 15, boid.y + 5);
-    ctx.lineTo(boid.x - 15, boid.y - 5);
+    ctx.lineTo(boid.x - 10, boid.y + 5);
+    ctx.lineTo(boid.x - 10, boid.y - 5);
     ctx.lineTo(boid.x , boid.y);
     ctx.fill();
     ctx.setTransform(1,0,0,1,0,0);
@@ -121,8 +130,8 @@ function sizeCanvas(){
 }
 
 function keepWithinBounds(boid){
-    const margin = 200;
-    const turnFactor = 1;
+    const margin = 50;
+    const turnFactor = 0.2;
     if(boid.x < margin){
         boid.dx += turnFactor;
     }
@@ -138,14 +147,43 @@ function keepWithinBounds(boid){
 }
 
 
+let predator = {x:Math.random()*width,y:Math.random()*height, dx:Math.random()*10 - 5, dy:Math.random()*10 - 5};
+
+function evadePredator(boid,predator){
+    const evadeFactor = 0.1;
+    const minDistance = 100;
+    if(distance(boid,predator) < minDistance){
+        boid.dx += (boid.x - predator.x) * evadeFactor;
+        boid.dy += (boid.y - predator.y) * evadeFactor;
+    }
+}
+function drawPredator(ctx,predator){
+    const angle = Math.atan2(predator.dy, predator.dx);
+    ctx.translate(predator.x,predator.y);
+    ctx.rotate(angle);
+    ctx.translate(-predator.x,-predator.y);
+    ctx.fillStyle = "red";
+    ctx.beginPath();
+    ctx.moveTo(predator.x , predator.y);
+    ctx.lineTo(predator.x - 15, predator.y + 5);
+    ctx.lineTo(predator.x - 15, predator.y - 5);
+    ctx.lineTo(predator.x , predator.y);
+    ctx.fill();
+    ctx.setTransform(1,0,0,1,0,0);
+}
+
 
 function animationLoop(){
     for(let boid of boids){
         flyTowardsCenter(boid);
         avoidOthers(boid);
         matchVelocity(boid);
+        evadePredator(boid,predator);
         limitSpeed(boid);
         keepWithinBounds(boid);
+
+
+
 
         boid.x += boid.dx;
         boid.y += boid.dy;
@@ -153,11 +191,18 @@ function animationLoop(){
         boid.history = boid.history.slice(-50);
 
     }
+
+    
+    predator.x += predator.dx;
+    predator.y += predator.dy;
+    keepWithinBounds(predator);
+    limitSpeedPredator(predator);
     const ctx = document.getElementById("boids").getContext("2d");
     ctx.clearRect(0,0,width,height);
     for(let boid of boids){
         drawBoids(ctx,boid);
     }
+    drawPredator(ctx,predator);
     window.requestAnimationFrame(animationLoop);
 }
 
